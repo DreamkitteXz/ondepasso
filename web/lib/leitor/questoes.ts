@@ -40,10 +40,10 @@ function largura(i: ItemTexto): number {
 export function segmentar(itens: ItemTexto[]): Segmento[] {
   const its = itens
     .filter((i) => i.s && i.s.trim())
-    .map((i) => ({ ...i, w: largura(i) }))
+    .map((i) => ({ ...i, w: largura(i), estimada: !(i.w > 0) }))
     .filter((i) => i.w > 0)
     .sort((a, b) => a.y + a.h - (b.y + b.h) || a.x - b.x);
-  const linhas: ItemTexto[][] = [];
+  const linhas: (ItemTexto & { estimada: boolean })[][] = [];
   for (const i of its) {
     const base = i.y + i.h;
     const l = linhas.find((l) => Math.abs(l[0].y + l[0].h - base) <= 2);
@@ -52,10 +52,13 @@ export function segmentar(itens: ItemTexto[]): Segmento[] {
   const segs: Segmento[] = [];
   for (const l of linhas) {
     l.sort((a, b) => a.x - b.x);
+    // Linha com letras sem largura (PDFs de 2026): as posições vêm espaçadas de forma irregular, então o vão
+    // tolerado sobe para ~0,9 da altura da fonte. Linhas normais seguem com 6 pt, como sempre.
+    const tolerancia = l.some((i) => i.estimada) ? Math.max(6, 0.9 * Math.max(...l.map((i) => i.h))) : 6;
     let atual: Segmento | null = null;
     for (const i of l) {
       const vao = atual ? i.x - (atual.x + atual.w) : Infinity;
-      if (atual && vao <= 6) {
+      if (atual && vao <= tolerancia) {
         atual.t += (vao > 1 ? " " : "") + i.s;
         const fim = Math.max(atual.x + atual.w, i.x + i.w);
         const topo = Math.min(atual.y, i.y);

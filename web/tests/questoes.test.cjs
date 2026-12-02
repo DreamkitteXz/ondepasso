@@ -156,3 +156,13 @@ test('2026: título de língua estrangeira quebrado ("Q" + "uestõ es de 01 a 05
   assert.equal(q(1, 'espanhol').regioes[0].pagina, 3);
   assert.equal(q(5, 'ingles').regioes.length, 1);
 });
+
+test('2026: título com letras sem largura e vão largo ("01 a" … "05 ( o") continua um segmento só', () => {
+  const its = [['Q', 326.4], ['u', 334], ['e', 339.9], ['s', 345.5], ['t', 350], ['õ', 353.8], ['e', 359.8], ['s', 365.3], ['d', 372.2], ['e', 378.1]].map(([s, x]) => ({ s, x, y: 100, w: 0, h: 11 }));
+  its.push({ s: '01 a', x: 386.2, y: 100, w: 13.5, h: 11 }, { s: '05 ( o', x: 407.6, y: 100, w: 19.3, h: 11 }, { s: 'p', x: 430.4, y: 100, w: 0, h: 11 }, { s: 'espanhol)', x: 436, y: 100, w: 0, h: 11 });
+  const s = Q.segmentar(its);
+  assert.equal(s.length, 1);
+  assert.match(s[0].t.replace(/\s+/g, ''), /^Questõesde01a05\(o/);
+  // Linha normal (larguras reais) mantém o vão de 6 pt: duas colunas não se juntam.
+  assert.equal(Q.segmentar([{ s: 'fim da coluna', x: 10, y: 50, w: 100, h: 11 }, { s: 'outra', x: 118, y: 50, w: 30, h: 11 }]).length, 2);
+});
